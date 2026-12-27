@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="neon">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VoxStage — Worldwide Karaoke Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;600;700;800&family=Noto+Sans+Devanagari:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;600;700;900&family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Sans+SC:wght@400;600;700;900&family=Noto+Sans+Thai:wght@400;600;700;800&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=20261227f" />
+</head>
+<body>
+  <!-- Animated Stage Backdrop Visualizer -->
+  <canvas id="bg-visualizer" aria-hidden="true"></canvas>
+  <div class="aurora-layer" aria-hidden="true"></div>
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell" id="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none">
+            <rect width="36" height="36" rx="11" fill="url(#vsGrad)" />
+            <path d="M18 8a4 4 0 0 0-4 4v6a4 4 0 0 0 8 0v-6a4 4 0 0 0-4-4Z" fill="#fff" />
+            <path d="M11 17.5a7 7 0 0 0 14 0M18 24.5V28M14 28h8" stroke="#fff" stroke-width="2.2" stroke-linecap="round" />
+            <defs>
+              <linearGradient id="vsGrad" x1="0" y1="0" x2="36" y2="36">
+                <stop stop-color="#ff2e93" />
+                <stop offset="1" stop-color="#00d4ff" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name" data-i18n="appTitle">VoxStage</span>
+          <span class="brand-sub" data-i18n="appTagline">Worldwide Karaoke Studio</span>
+        </div>
+      </div>
+
+      <!-- Primary View Tabs -->
+      <nav class="nav-tabs" role="tablist">
+        <button class="nav-tab active" data-view="stage" role="tab">
+          <span class="nav-icon">🎤</span>
+          <span data-i18n="navStage">Stage</span>
+        </button>
+        <button class="nav-tab" data-view="library" role="tab">
+          <span class="nav-icon">🎵</span>
+          <span data-i18n="navLibrary">Library</span>
+        </button>
+        <button class="nav-tab" data-view="queue" role="tab">
+          <span class="nav-icon">📋</span>
+          <span data-i18n="navQueue">Queue</span>
+          <span class="badge-count" id="queue-badge">0</span>
+        </button>
+        <button class="nav-tab" data-view="import" role="tab">
+          <span class="nav-icon">📥</span>
+          <span data-i18n="navImport">Import</span>
+        </button>
+        <button class="nav-tab" data-view="studio" role="tab">
+          <span class="nav-icon">⏱</span>
+          <span data-i18n="navStudio">Sync Studio</span>
+        </button>
+        <button class="nav-tab" data-view="youtube" role="tab">
+          <span class="nav-icon">▶️</span>
+          <span data-i18n="navYoutube">YouTube</span>
+        </button>
+      </nav>
+
+      <!-- Global Controls -->
+      <div class="topbar-actions">
+        <select id="ui-lang-select" class="pill-select" title="UI Language" aria-label="UI Language"></select>
+        <select id="theme-select" class="pill-select" title="Stage Theme" aria-label="Stage Theme">
+          <option value="neon">Neon Stage</option>
+          <option value="lounge">Velvet Lounge</option>
+          <option value="prism">K-Pop Prism</option>
+        </select>
+        <button id="btn-shortcuts" class="icon-btn" title="Keyboard Shortcuts" aria-label="Shortcuts">⌨</button>
+        <button id="btn-fullscreen" class="icon-btn accent" title="Party Mode (F)" aria-label="Party Mode">⛶</button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+      <!-- ==================== STAGE VIEW ==================== -->
+      <section id="view-stage" class="view active">
+        <div class="stage-layout">
+          <div class="stage-canvas-wrap" id="stage-drop-zone">
+            <!-- Video Background (if video file loaded) -->
+            <video id="stage-video" class="stage-video" playsinline></video>
+            <!-- YouTube Official Embed Player (if YouTube song loaded) -->
+            <div id="stage-yt-wrap" class="stage-yt-wrap">
+              <div id="yt-player"></div>
+            </div>
+            <!-- CD+G Canvas (if .cdg file loaded) -->
+            <canvas id="cdg-canvas" class="cdg-canvas"></canvas>
+            <!-- Hidden Audio element for audio-only local tracks -->
+            <audio id="stage-audio" crossorigin="anonymous"></audio>
+
+            <!-- Now Playing Pill -->
+            <div class="stage-hud-top">
+              <div class="now-playing-pill">
+                <span class="np-flag" id="stage-flag">🇺🇸</span>
+                <div class="np-meta">
+                  <div class="np-title" id="stage-title">Midnight Neon</div>
+                  <div class="np-artist" id="stage-artist">VoxStage House Band</div>
+                </div>
+                <span class="format-chip" id="stage-format">ELRC</span>
+                <span class="singer-chip hidden" id="stage-singer"></span>
+              </div>
+              <div class="stage-live-pills">
+                <span class="pitch-pill" id="live-pitch-pill">🎤 <strong id="live-pitch-note">--</strong></span>
+                <span class="score-pill" id="live-score-pill">★ <strong id="live-score-val">0</strong></span>
+              </div>
+            </div>
+
+            <!-- Live Singer Webcam PiP -->
+            <div id="singer-cam-pip" class="singer-cam-pip shape-circle size-md hidden" aria-label="Singer webcam">
+              <video id="singer-cam-video" autoplay playsinline muted></video>
+              <canvas id="singer-cam-canvas" class="singer-cam-canvas hidden"></canvas>
+              <div class="cam-controls">
+                <button class="cam-mini-btn" id="btn-cam-bg" title="Virtual Background (Studio / Stage / Blur)">🎭</button>
+                <button class="cam-mini-btn" id="btn-cam-shape" title="Switch Shape (Circle / Card / Backdrop)">◐</button>
+                <button class="cam-mini-btn" id="btn-cam-size" title="Resize Cam (S / M / L)">⤢</button>
+                <button class="cam-mini-btn" id="btn-cam-snap" title="Take Karaoke Snapshot">📸</button>
+                <button class="cam-mini-btn" id="btn-cam-close" title="Turn Off Camera">✕</button>
+              </div>
+              <div class="cam-bg-menu hidden" id="cam-bg-menu">
+                <button class="bg-opt active" data-bg="none">None</button>
+                <button class="bg-opt" data-bg="blur">Blur</button>
+                <button class="bg-opt" data-bg="studio">Studio</button>
+                <button class="bg-opt" data-bg="concert">Concert</button>
+                <button class="bg-opt" data-bg="lounge">Lounge</button>
+                <button class="bg-opt" data-bg="rooftop">Rooftop</button>
+                <label class="bg-opt file-btn" title="Upload custom background image">
+                  <span>+ Image</span>
+                  <input type="file" id="cam-bg-file" accept="image/*" />
+                </label>
+              </div>
+              <div class="cam-badge" id="cam-singer-label">🎤 LIVE</div>
+            </div>
+
+            <!-- Countdown Dots before singing -->
+            <div class="countdown-bar" id="countdown-bar" aria-live="polite">
+              <span class="countdown-label" data-i18n="readyToSing">Get Ready...</span>
+              <div class="countdown-dots">
+                <span class="cdot"></span><span class="cdot"></span><span class="cdot"></span><span class="cdot"></span>
+              </div>
+            </div>
+
+            <!-- Center Synchronized Lyrics Display -->
+            <div class="lyrics-viewport" id="lyrics-viewport">
+              <div class="lyric-line prev" id="lyric-prev"></div>
+              <div class="lyric-block current" id="lyric-current-block">
+                <div class="lyric-line current" id="lyric-current"></div>
+                <div class="lyric-romaji" id="lyric-romaji"></div>
+                <div class="lyric-translation" id="lyric-translation"></div>
+              </div>
+              <div class="lyric-line next" id="lyric-next"></div>
+              <div class="lyric-line next2" id="lyric-next2"></div>
+            </div>
+
+            <!-- Quick Floating Toggles -->
+            <div class="stage-quick-toggles">
+              <button class="chip-toggle active" id="toggle-romaji" data-i18n="romanization">Romaji / Pinyin</button>
+              <button class="chip-toggle active" id="toggle-translation" data-i18n="translation">Translation</button>
+              <button class="chip-toggle active" id="toggle-guide" data-i18n="guideMelody">Guide</button>
+              <button class="chip-toggle active hidden" id="toggle-yt-lyrics">Lyrics Overlay</button>
+              <button class="chip-toggle" id="btn-mic-quick">🎤 <span data-i18n="micOff">Mic Off</span></button>
+              <button class="chip-toggle" id="btn-cam-quick">📹 <span id="cam-quick-label">Cam Off</span></button>
+              <button class="chip-toggle rec-toggle" id="btn-rec-toggle" title="Record Performance (R)">● <span id="rec-label">Record</span></button>
+            </div>
+          </div>
+
+          <!-- Side Audio & Mic Mixer Drawer -->
+          <aside class="mixer-panel">
+            <div class="panel-card">
+              <h3 class="panel-title"><span>🎛</span> <span data-i18n="audioDeck">Audio & Mic Mixer</span></h3>
+
+              <!-- Backing Track Swap (for MP4 + separate WAV/MP3 instrumental) -->
+              <div class="control-row hidden" id="backing-track-section">
+                <div class="control-label">
+                  <span>Backing Track (WAV/MP3)</span>
+                  <span class="control-val" id="backing-status">Original Video</span>
+                </div>
+                <div class="backing-actions">
+                  <label class="btn-sm file-btn" style="flex:1;text-align:center">
+                    <span>🎵 Load Backing WAV</span>
+                    <input type="file" id="backing-file-input" accept=".wav,.mp3,.ogg,.flac,.m4a,.aac" />
+                  </label>
+                  <button class="btn-sm hidden" id="btn-toggle-backing" title="Switch between WAV instrumental and original MP4 vocal">Use Original</button>
+                </div>
+                <div class="hidden" id="backing-offset-row" style="margin-top:7px">
+                  <div class="control-label">
+                    <span>Audio Sync Offset</span>
+                    <span class="control-val" id="val-backing-offset">0.00s</span>
+                  </div>
+                  <input type="range" id="ctrl-backing-offset" min="-200" max="200" value="0" />
+                </div>
+              </div>
+
+              <!-- Vocal Cut -->
+              <div class="control-row">
+                <div class="control-label">
+                  <span data-i18n="vocalCut">Vocal Cut</span>
+                  <span class="control-val" id="val-vocal-cut">0%</span>
+                </div>
+                <input type="range" id="ctrl-vocal-cut" min="0" max="100" value="0" />
+              </div>
+
+              <!-- Key Shift -->
+              <div class="control-row">
+                <div class="control-label">
+                  <span data-i18n="keyShift">Key</span>
+                  <span class="control-val" id="val-key-shift">0 st · C</span>
+                </div>
+                <div class="stepper">
+                  <button class="step-btn" id="btn-key-down">−</button>
+                  <button class="step-btn reset" id="btn-key-reset">0</button>
+                  <button class="step-btn" id="btn-key-up">+</button>
+                </div>
+                <div class="base-key-row">
+                  <span>Base</span>
+                  <select id="ctrl-base-key" class="base-key-select" title="Original song key">
+                    <option value="0">C</option>
+                    <option value="1">C# / Db</option>
+                    <option value="2">D</option>
+                    <option value="3">Eb</option>
+                    <option value="4">E</option>
+                    <option value="5">F</option>
+                    <option value="6">F# / Gb</option>
+                    <option value="7">G</option>
+                    <option value="8">Ab</option>
+                    <option value="9">A</option>
+                    <option value="10">Bb</option>
+                    <option value="11">B</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Tempo -->
+              <div class="control-row">
+                <div class="control-label">
+                  <span data-i18n="tempo">Tempo</span>
+                  <span class="control-val" id="val-tempo">1.00×</span>
+                </div>
+                <input type="range" id="ctrl-tempo" min="75" max="125" value="100" />
+              </div>
+
+              <!-- Lyric Sync Offset -->
+              <div class="control-row">
+                <div class="control-label">
+                  <span data-i18n="offset">Sync Offset</span>
+                  <span class="control-val" id="val-offset">0.0s</span>
+                </div>
+                <input type="range" id="ctrl-offset" min="-50" max="50" value="0" />
+              </div>
+
+              <!-- EQ Preset -->
+              <div class="control-row">
+                <div class="control-label">
+                  <span data-i18n="eqPreset">EQ Preset</span>
+                </div>
+                <select id="ctrl-eq" class="full-select">
+                  <option value="flat" data-i18n="eqFlat">Flat</option>
+                  <option value="concert" data-i18n="eqConcert">Concert</option>
+                  <option value="warm" data-i18n="eqWarm">Warm Bass</option>
+                  <option value="vocal" data-i18n="eqVocal">Vocal Boost</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-header-inline">
+                <h3 class="panel-title"><span>🎤</span> <span data-i18n="micControls">Microphone & FX</span></h3>
+                <button class="btn-sm toggle-btn" id="btn-mic-toggle" data-i18n="micOff">Mic Off</button>
+              </div>
+
+              <div class="mic-meter-wrap">
+                <div class="mic-meter-fill" id="mic-meter-fill"></div>
+              </div>
+
+              <div class="control-row">
+                <div class="control-label">
+                  <span data-i18n="micVol">Mic Vol</span>
+                  <span class="control-val" id="val-mic-vol">70%</span>
+                </div>
+                <input type="range" id="ctrl-mic-vol" min="0" max="150" value="70" />
+              </div>
+
+              <div class="control-row">
+                <div class="control-label">
+                  <span data-i18n="echo">Echo</span>
+                  <span class="control-val" id="val-mic-echo">25%</span>
+                </div>
+                <input type="range" id="ctrl-mic-echo" min="0" max="100" value="25" />
+              </div>
+
+              <div class="control-row">
+                <div class="control-label">
+                  <span data-i18n="reverb">Reverb</span>
+                  <span class="control-val" id="val-mic-reverb">30%</span>
+                </div>
+                <input type="range" id="ctrl-mic-reverb" min="0" max="100" value="30" />
+              </div>
+            </div>
+
+            <!-- Mini Up Next -->
+            <div class="panel-card mini-queue-card">
+              <div class="panel-header-inline">
+                <h3 class="panel-title"><span>⏭</span> <span data-i18n="upNext">Up Next</span></h3>
+                <button class="link-btn" id="btn-goto-queue" data-i18n="navQueue">Queue</button>
+              </div>
+              <div id="mini-queue-list" class="mini-queue-list"></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ==================== LIBRARY VIEW ==================== -->
+      <section id="view-library" class="view">
+        <div class="section-toolbar">
+          <input type="search" id="lib-search" class="search-input" data-i18n-placeholder="searchPlaceholder" placeholder="Search songs, artists, languages..." />
+          <select id="lib-lang-filter" class="pill-select"></select>
+          <select id="lib-format-filter" class="pill-select"></select>
+          <input type="text" id="singer-name-input" class="singer-input" data-i18n-placeholder="singerPlaceholder" placeholder="Singer name (optional)" />
+        </div>
+        <div class="song-grid" id="library-grid"></div>
+      </section>
+
+      <!-- ==================== QUEUE VIEW ==================== -->
+      <section id="view-queue" class="view">
+        <div class="section-header">
+          <h2 data-i18n="upNext">Up Next</h2>
+          <button class="btn-secondary" id="btn-clear-queue" data-i18n="clearQueue">Clear Queue</button>
+        </div>
+        <div id="queue-list" class="queue-list"></div>
+      </section>
+
+      <!-- ==================== IMPORT VIEW ==================== -->
+      <section id="view-import" class="view">
+        <div class="dropzone" id="import-dropzone">
+          <div class="drop-icon">🎶</div>
+          <h2 data-i18n="dropTitle">Drop Audio, Video & Karaoke Files Here</h2>
+          <p class="drop-sub" data-i18n="dropSub">Supports MP3, WAV, FLAC, M4A, MP4, WebM, LRC, Enhanced LRC, SRT, VTT, ASS/SSA, CDG, KAR/MID, TXT, JSON</p>
+          <div class="drop-actions">
+            <label class="btn-primary file-btn">
+              <span data-i18n="chooseFiles">Choose Files</span>
+              <input type="file" id="file-input" multiple accept=".mp3,.wav,.ogg,.flac,.m4a,.aac,.webm,.mp4,.mov,.mkv,.lrc,.elrc,.srt,.vtt,.ass,.ssa,.txt,.cdg,.kar,.mid,.midi,.json" />
+            </label>
+          </div>
+          <div class="encoding-row">
+            <label for="encoding-select" data-i18n="encodingLabel">Lyric Text Encoding</label>
+            <select id="encoding-select" class="pill-select">
+              <option value="utf-8">UTF-8 (Worldwide Default)</option>
+              <option value="shift_jis">Shift-JIS (Japanese)</option>
+              <option value="euc-kr">EUC-KR (Korean)</option>
+              <option value="gb18030">GB18030 / GBK (Simplified Chinese)</option>
+              <option value="big5">Big5 (Traditional Chinese)</option>
+              <option value="windows-1256">Windows-1256 (Arabic)</option>
+              <option value="windows-1251">Windows-1251 (Cyrillic)</option>
+              <option value="iso-8859-1">ISO-8859-1 (Western Europe)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="format-showcase">
+          <div class="fmt-card"><span class="fmt-tag">ELRC / LRC</span><p>Word-by-word & line-synced worldwide standard lyrics with metadata.</p></div>
+          <div class="fmt-card"><span class="fmt-tag">SRT / VTT</span><p>Global subtitle formats with multi-line translation support.</p></div>
+          <div class="fmt-card"><span class="fmt-tag">ASS / SSA</span><p>Anime / J-Pop / K-Pop karaoke scripts with \k, \kf, \ko sweep tags.</p></div>
+          <div class="fmt-card"><span class="fmt-tag">CD+G</span><p>Classic karaoke machine graphics decoded onto a live 300×216 canvas.</p></div>
+          <div class="fmt-card"><span class="fmt-tag">KAR / MID</span><p>MIDI Karaoke binary lyric & tempo extraction with word timing.</p></div>
+          <div class="fmt-card"><span class="fmt-tag">MP4 / WebM</span><p>Full-stage music video backgrounds paired with crisp lyric overlay.</p></div>
+        </div>
+        <div id="import-log" class="import-log"></div>
+      </section>
+
+      <!-- ==================== SYNC STUDIO VIEW ==================== -->
+      <section id="view-studio" class="view">
+        <div class="studio-layout">
+          <div class="panel-card">
+            <h2 data-i18n="studioTitle">Lyric Sync Studio</h2>
+            <p class="muted" data-i18n="studioHelp">Paste lyrics below, play the track, and press SPACE (or Tap Sync) on each line to stamp exact timing.</p>
+            <div class="studio-meta-grid">
+              <label>
+                <span data-i18n="songTitleLabel">Song Title</span>
+                <input type="text" id="studio-title" class="text-input" placeholder="My Song" />
+              </label>
+              <label>
+                <span data-i18n="artistLabel">Artist</span>
+                <input type="text" id="studio-artist" class="text-input" placeholder="Artist Name" />
+              </label>
+            </div>
+            <textarea id="studio-textarea" class="studio-textarea" rows="10" placeholder="Paste one lyric line per row...&#10;Line 1&#10;Line 2&#10;Line 3"></textarea>
+            <div class="studio-actions">
+              <button class="btn-primary" id="btn-studio-tap">⏱ <span data-i18n="tapSync">Tap to Sync Line</span></button>
+              <button class="btn-secondary" id="btn-studio-undo" data-i18n="undoSync">Undo</button>
+              <button class="btn-secondary" id="btn-studio-reset" data-i18n="resetSync">Reset Times</button>
+              <button class="btn-accent" id="btn-studio-apply" data-i18n="applyToStage">Send to Stage</button>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header-inline">
+              <h3 class="panel-title">Synced Lines Preview</h3>
+              <div class="export-group">
+                <button class="btn-sm" id="btn-export-lrc" data-i18n="exportLrc">Export .LRC</button>
+                <button class="btn-sm" id="btn-export-srt" data-i18n="exportSrt">Export .SRT</button>
+                <button class="btn-sm" id="btn-export-vtt" data-i18n="exportVtt">Export .VTT</button>
+                <button class="btn-sm" id="btn-export-json" data-i18n="exportJson">Export .JSON</button>
+              </div>
+            </div>
+            <div id="studio-preview" class="studio-preview"></div>
+          </div>
+        </div>
+      </section>
+      <!-- ==================== YOUTUBE VIEW ==================== -->
+      <section id="view-youtube" class="view">
+        <div class="yt-layout">
+          <div class="panel-card">
+            <h2>▶️ <span data-i18n="ytTitle">YouTube Karaoke Stage</span></h2>
+            <p class="muted" data-i18n="ytHelp">Paste any YouTube karaoke URL or video ID to play it right on the VoxStage with live mic FX, queue, and optional synced lyrics overlay.</p>
+
+            <div class="yt-url-row">
+              <input type="text" id="yt-url-input" class="search-input" placeholder="https://www.youtube.com/watch?v=... or Video ID" />
+              <button class="btn-primary" id="btn-yt-play">🎤 Load &amp; Sing</button>
+              <button class="btn-secondary" id="btn-yt-queue">+ Add Queue</button>
+            </div>
+
+            <div class="yt-meta-grid">
+              <label>
+                <span>Song Title (optional)</span>
+                <input type="text" id="yt-title-input" class="text-input" placeholder="Auto-filled from YouTube" />
+              </label>
+              <label>
+                <span>Singer Name (optional)</span>
+                <input type="text" id="yt-singer-input" class="text-input" placeholder="Who's singing?" />
+              </label>
+              <label>
+                <span>Language</span>
+                <select id="yt-lang-select" class="full-select" style="margin-top:4px">
+                  <option value="en">🇺🇸 English</option>
+                  <option value="es">🇪🇸 Español</option>
+                  <option value="fr">🇫🇷 Français</option>
+                  <option value="ja">🇯🇵 日本語</option>
+                  <option value="ko">🇰🇷 한국어</option>
+                  <option value="zh">🇨🇳 中文</option>
+                  <option value="hi">🇮🇳 हिन्दी</option>
+                  <option value="ar">🇸🇦 العربية</option>
+                  <option value="th">🇹🇭 ไทย</option>
+                  <option value="pt">🇧🇷 Português</option>
+                  <option value="de">🇩🇪 Deutsch</option>
+                  <option value="ru">🇷🇺 Русский</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="yt-note">
+              ℹ️ Uses the official YouTube IFrame Player. Live mic Echo/Reverb, Pitch Note, Tempo, Queue, and Sync Studio work alongside YouTube. Because of browser cross-origin rules on YouTube embeds, <strong>Vocal Cut</strong> and <strong>Key Shift</strong> apply to local/synth tracks only (tip: pick a karaoke/instrumental YouTube video!).
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <h3 class="panel-title"><span>🔍</span> Find Karaoke Videos on YouTube</h3>
+            <div class="yt-url-row">
+              <input type="search" id="yt-search-input" class="search-input" placeholder="Search song or artist (e.g. Bohemian Rhapsody)..." />
+              <button class="btn-accent" id="btn-yt-search-web">Open Search ↗</button>
+              <button class="btn-primary" id="btn-yt-search-api">Search In-App</button>
+            </div>
+
+            <details class="yt-api-details">
+              <summary>Optional: YouTube Data API v3 Key (for in-app search results)</summary>
+              <div class="yt-api-row">
+                <input type="password" id="yt-api-key-input" class="text-input" placeholder="Paste your YouTube Data API v3 key (saved locally)" />
+                <button class="btn-sm" id="btn-yt-save-key">Save Key</button>
+              </div>
+            </details>
+
+            <div id="yt-search-results" class="yt-results-grid"></div>
+          </div>
+
+          <div class="panel-card" style="grid-column: 1 / -1;">
+            <div class="panel-header-inline">
+              <h3 class="panel-title"><span>📚</span> Saved YouTube Karaoke Songs</h3>
+              <button class="btn-sm" id="btn-yt-clear-saved">Clear Saved</button>
+            </div>
+            <div id="yt-saved-list" class="song-grid"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Transport Bar -->
+    <footer class="transport-bar">
+      <div class="transport-left">
+        <button class="transport-btn" id="btn-prev" title="Previous">⏮</button>
+        <button class="transport-btn play-btn" id="btn-play" title="Play / Pause (Space)">▶</button>
+        <button class="transport-btn" id="btn-next" title="Next">⏭</button>
+      </div>
+
+      <div class="transport-center">
+        <span class="time-label" id="time-current">00:00</span>
+        <input type="range" id="seek-bar" min="0" max="100" value="0" step="0.1" aria-label="Seek" />
+        <span class="time-label" id="time-total">00:38</span>
+      </div>
+
+      <div class="transport-right">
+        <span class="vol-icon">🔊</span>
+        <input type="range" id="ctrl-volume" min="0" max="100" value="85" aria-label="Master Volume" />
+      </div>
+    </footer>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Celebration Score Modal -->
+  <div id="score-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card score-card">
+      <div class="trophy">🏆</div>
+      <h2 data-i18n="bravoTitle">Bravo! Encore!</h2>
+      <div class="big-score" id="modal-score">96</div>
+      <div class="score-meta" id="modal-score-meta"></div>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="btn-sing-again" data-i18n="singAgain">Sing Again</button>
+        <button class="btn-primary" id="btn-modal-next" data-i18n="nextSong">Next in Queue</button>
+        <button class="btn-ghost" id="btn-modal-close" data-i18n="close">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recording Preview Modal -->
+  <div id="recording-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card" style="max-width:560px">
+      <div class="panel-header-inline">
+        <h2>🎬 Your Performance Recording</h2>
+        <button class="icon-btn" id="btn-close-rec-modal">✕</button>
+      </div>
+      <p class="muted" id="rec-modal-meta" style="margin-bottom:10px"></p>
+      <video id="rec-preview-video" class="rec-preview-media hidden" controls playsinline></video>
+      <audio id="rec-preview-audio" class="rec-preview-media hidden" controls style="width:100%"></audio>
+      <div class="modal-actions" style="margin-top:16px">
+        <a id="btn-rec-download" class="btn-primary" style="text-decoration:none" download="voxstage-performance.webm">⬇ Download Recording</a>
+        <button class="btn-secondary" id="btn-rec-discard">Discard</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shortcuts Modal -->
+  <div id="shortcuts-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="panel-header-inline">
+        <h2 data-i18n="shortcuts">Shortcuts</h2>
+        <button class="icon-btn" id="btn-close-shortcuts">✕</button>
+      </div>
+      <ul class="shortcut-list">
+        <li><kbd>Space</kbd> <span>Play / Pause (or Tap Sync in Sync Studio)</span></li>
+        <li><kbd>←</kbd> / <kbd>→</kbd> <span>Seek −5s / +5s</span></li>
+        <li><kbd>↑</kbd> / <kbd>↓</kbd> <span>Volume +5% / −5%</span></li>
+        <li><kbd>K</kbd> / <kbd>J</kbd> <span>Key Transpose +1 / −1 semitone</span></li>
+        <li><kbd>V</kbd> <span>Toggle Vocal Cut (0% ↔ 100%)</span></li>
+        <li><kbd>M</kbd> <span>Toggle Microphone Live</span></li>
+        <li><kbd>F</kbd> <span>Toggle Fullscreen Party Mode</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <script src="https://www.youtube.com/iframe_api" async></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/demoSongs.js"></script>
+  <script src="js/parsers.js"></script>
+  <script src="js/audioEngine.js?v=20261227f"></script>
+  <script src="js/app.js?v=20261227f"></script>
+</body>
+</html>
