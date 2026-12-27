@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;600;700;800&family=Noto+Sans+Devanagari:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;600;700;900&family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Sans+SC:wght@400;600;700;900&family=Noto+Sans+Thai:wght@400;600;700;800&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261227f" />
+  <link rel="stylesheet" href="styles.css?v=20261227g" />
 </head>
 <body>
   <!-- Animated Stage Backdrop Visualizer -->
@@ -85,7 +85,8 @@
       <!-- ==================== STAGE VIEW ==================== -->
       <section id="view-stage" class="view active">
         <div class="stage-layout">
-          <div class="stage-canvas-wrap" id="stage-drop-zone">
+          <div class="stage-left-col">
+            <div class="stage-canvas-wrap" id="stage-drop-zone">
             <!-- Video Background (if video file loaded) -->
             <video id="stage-video" class="stage-video" playsinline></video>
             <!-- YouTube Official Embed Player (if YouTube song loaded) -->
@@ -159,17 +160,18 @@
               <div class="lyric-line next" id="lyric-next"></div>
               <div class="lyric-line next2" id="lyric-next2"></div>
             </div>
+          </div>
 
-            <!-- Quick Floating Toggles -->
-            <div class="stage-quick-toggles">
-              <button class="chip-toggle active" id="toggle-romaji" data-i18n="romanization">Romaji / Pinyin</button>
-              <button class="chip-toggle active" id="toggle-translation" data-i18n="translation">Translation</button>
-              <button class="chip-toggle active" id="toggle-guide" data-i18n="guideMelody">Guide</button>
-              <button class="chip-toggle active hidden" id="toggle-yt-lyrics">Lyrics Overlay</button>
-              <button class="chip-toggle" id="btn-mic-quick">🎤 <span data-i18n="micOff">Mic Off</span></button>
-              <button class="chip-toggle" id="btn-cam-quick">📹 <span id="cam-quick-label">Cam Off</span></button>
-              <button class="chip-toggle rec-toggle" id="btn-rec-toggle" title="Record Performance (R)">● <span id="rec-label">Record</span></button>
-            </div>
+          <!-- Quick Toggles Bar (always below video so lyrics are never blocked) -->
+          <div class="stage-quick-toggles" id="stage-quick-toggles">
+            <button class="chip-toggle active" id="toggle-romaji" data-i18n="romanization">Romaji / Pinyin</button>
+            <button class="chip-toggle active" id="toggle-translation" data-i18n="translation">Translation</button>
+            <button class="chip-toggle active" id="toggle-guide" data-i18n="guideMelody">Guide</button>
+            <button class="chip-toggle active hidden" id="toggle-yt-lyrics">Lyrics Overlay</button>
+            <button class="chip-toggle" id="btn-mic-quick">🎤 <span data-i18n="micOff">Mic Off</span></button>
+            <button class="chip-toggle" id="btn-cam-quick">📹 <span id="cam-quick-label">Cam Off</span></button>
+            <button class="chip-toggle rec-toggle" id="btn-rec-toggle" title="Record Performance (R)">● <span id="rec-label">Record</span></button>
+          </div>
           </div>
 
           <!-- Side Audio & Mic Mixer Drawer -->
@@ -569,7 +571,7 @@
   <script src="js/i18n.js"></script>
   <script src="js/demoSongs.js"></script>
   <script src="js/parsers.js"></script>
-  <script src="js/audioEngine.js?v=20261227f"></script>
-  <script src="js/app.js?v=20261227f"></script>
+  <script src="js/audioEngine.js?v=20261227g"></script>
+  <script src="js/app.js?v=20261227g"></script>
 </body>
 </html>

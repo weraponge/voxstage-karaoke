@@ -257,8 +257,18 @@ html, body {
   min-width: 0;
 }
 
+.stage-left-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
 .stage-canvas-wrap {
   position: relative;
+  flex: 1;
   min-width: 0;
   min-height: 0;
   border-radius: 22px;
@@ -594,13 +604,16 @@ html, body {
   justify-content: center;
   flex-wrap: wrap;
   gap: 8px;
-  transition: opacity 0.25s ease;
+  padding: 6px 10px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  flex-shrink: 0;
 }
-.stage-canvas-wrap.video-clean .stage-quick-toggles {
-  opacity: 0.28;
-}
-.stage-canvas-wrap.video-clean:hover .stage-quick-toggles {
-  opacity: 1;
+.stage-canvas-wrap.video-clean + .stage-quick-toggles #toggle-romaji,
+.stage-canvas-wrap.video-clean + .stage-quick-toggles #toggle-translation,
+.stage-canvas-wrap.video-clean + .stage-quick-toggles #toggle-guide {
+  display: none;
 }
 
 .chip-toggle {
