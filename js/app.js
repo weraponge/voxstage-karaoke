@@ -579,7 +579,7 @@
 
     const lines = song?.lines || [];
     if (!lines.length) {
-      if (song?.videoUrl) {
+      if (song?.videoUrl || song?.source === 'youtube') {
         currEl.textContent = '';
       } else {
         currEl.textContent = I18n.t('noLyricsLoaded');
@@ -1252,6 +1252,13 @@
     return null;
   }
 
+  function disableYouTubeCaptions() {
+    if (!state.ytPlayer) return;
+    try { state.ytPlayer.setOption?.('captions', 'track', {}); } catch (_) {}
+    try { state.ytPlayer.unloadModule?.('captions'); } catch (_) {}
+    try { state.ytPlayer.unloadModule?.('cc'); } catch (_) {}
+  }
+
   function ensureYouTubePlayer(videoId, autoPlay) {
     if (state.ytPlayer) {
       if (state.ytReady) {
@@ -1288,9 +1295,8 @@
           state.ytReady = true;
           try {
             state.ytPlayer.setVolume(Number(el('ctrl-volume').value) || 85);
-            state.ytPlayer.unloadModule?.('captions');
-            state.ytPlayer.unloadModule?.('cc');
           } catch (_) {}
+          disableYouTubeCaptions();
           if (state.ytPendingId) {
             const p = state.ytPendingId;
             state.ytPendingId = null;
@@ -1303,10 +1309,9 @@
           if (ev.data === 1) { // PLAYING
             state.isPlaying = true;
             el('btn-play').textContent = '⏸';
-            try {
-              state.ytPlayer.unloadModule?.('captions');
-              state.ytPlayer.unloadModule?.('cc');
-            } catch (_) {}
+            disableYouTubeCaptions();
+            setTimeout(disableYouTubeCaptions, 800);
+            setTimeout(disableYouTubeCaptions, 2000);
             const data = state.ytPlayer.getVideoData?.();
             if (data?.title && (state.currentSong.title.startsWith('YouTube ') || !state.currentSong.customTitle)) {
               state.currentSong.title = data.title;
