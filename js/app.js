@@ -335,7 +335,7 @@
     } else {
       statusEl.textContent = 'Original Vocal';
       statusEl.style.color = '#fbbf24';
-      toggleBtn.textContent = 'Use WAV';
+      toggleBtn.textContent = 'Use Backing';
       toggleBtn.classList.remove('active');
     }
   }
