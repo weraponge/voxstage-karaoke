@@ -304,7 +304,11 @@
   }
 
   function hasActiveBackingTrack() {
-    return Boolean(state.currentSong?.videoUrl && state.currentSong?.backingAudioUrl && state.useBackingTrack);
+    return Boolean(
+      (state.currentSong?.videoUrl || state.currentSong?.source === 'youtube') &&
+      state.currentSong?.backingAudioUrl &&
+      state.useBackingTrack
+    );
   }
 
   function updateBackingUI() {
@@ -312,7 +316,7 @@
     const toggleBtn = el('btn-toggle-backing');
     const offsetRow = el('backing-offset-row');
     const statusEl = el('backing-status');
-    const isVideo = Boolean(state.currentSong?.videoUrl);
+    const isVideo = Boolean(state.currentSong?.videoUrl || state.currentSong?.source === 'youtube');
     section.classList.toggle('hidden', !isVideo);
     if (!isVideo) return;
 
@@ -321,7 +325,7 @@
     offsetRow.classList.toggle('hidden', !hasBacking);
 
     if (!hasBacking) {
-      statusEl.textContent = 'Original Video';
+      statusEl.textContent = state.currentSong?.source === 'youtube' ? 'YouTube Audio' : 'Original Video';
       statusEl.style.color = '';
     } else if (state.useBackingTrack) {
       statusEl.textContent = 'Instrumental ✓';
@@ -338,7 +342,28 @@
 
   function routeVideoOrBackingAudio() {
     const song = state.currentSong;
-    if (!song?.videoUrl) return;
+    if (!song) return;
+
+    if (song.source === 'youtube') {
+      const a = el('stage-audio');
+      if (song.backingAudioUrl && state.useBackingTrack) {
+        try { state.ytPlayer?.mute?.(); } catch (_) {}
+        if (a.src !== song.backingAudioUrl) a.src = song.backingAudioUrl;
+        engine.attachMediaElement(a);
+        const ytTime = state.ytPlayer?.getCurrentTime?.() || state.currentTime || 0;
+        a.currentTime = Math.max(0, ytTime + state.backingOffsetSec);
+        if (state.isPlaying) a.play().catch(() => {});
+      } else {
+        a.pause();
+        try { state.ytPlayer?.unMute?.(); } catch (_) {}
+      }
+      engine.setTempo(engine.tempo);
+      engine.setKeyShift(engine.keyShift);
+      updateBackingUI();
+      return;
+    }
+
+    if (!song.videoUrl) return;
     const v = el('stage-video');
     const a = el('stage-audio');
 
@@ -423,9 +448,14 @@
       el('stage-drop-zone').classList.toggle('video-clean', !hasLyrics);
       el('toggle-yt-lyrics').classList.remove('hidden');
       state.ytShowLyricsOverlay = hasLyrics;
+      state.useBackingTrack = Boolean(song.backingAudioUrl);
+      state.backingOffsetSec = 0;
+      el('ctrl-backing-offset').value = '0';
+      el('val-backing-offset').textContent = '0.00s';
       el('toggle-yt-lyrics').classList.toggle('active', state.ytShowLyricsOverlay);
       el('lyrics-viewport').classList.toggle('yt-hidden', !state.ytShowLyricsOverlay);
       loadYouTubeVideo(song.youtubeId, autoPlay);
+      routeVideoOrBackingAudio();
     } else if (song.videoUrl) {
       const v = el('stage-video');
       const hasLyrics = Boolean(song.lines && song.lines.length > 0);
@@ -494,8 +524,19 @@
     } else if (state.currentSong.source === 'youtube') {
       if (state.ytPlayer && state.ytReady) {
         try {
-          if (nextState) state.ytPlayer.playVideo();
-          else state.ytPlayer.pauseVideo();
+          if (nextState) {
+            state.ytPlayer.playVideo();
+            if (hasActiveBackingTrack()) {
+              engine.ensureContext();
+              state.ytPlayer.mute?.();
+              const a = el('stage-audio');
+              a.currentTime = Math.max(0, (state.ytPlayer.getCurrentTime?.() || state.currentTime) + state.backingOffsetSec);
+              a.play().catch(() => {});
+            }
+          } else {
+            state.ytPlayer.pauseVideo();
+            if (hasActiveBackingTrack()) el('stage-audio').pause();
+          }
         } catch (_) {}
       }
     } else {
@@ -526,6 +567,9 @@
     } else if (state.currentSong.source === 'youtube') {
       if (state.ytPlayer && state.ytReady) {
         try { state.ytPlayer.seekTo(clamped, true); } catch (_) {}
+      }
+      if (hasActiveBackingTrack()) {
+        el('stage-audio').currentTime = Math.max(0, clamped + state.backingOffsetSec);
       }
     } else {
       const media = getActiveMediaEl();
@@ -883,10 +927,10 @@
       engine.setVocalCut(v / 100);
     });
 
-    // Backing Track (WAV/MP3 instrumental paired with MP4 video)
+    // Backing Track (WAV/MP3 instrumental paired with MP4 or YouTube video)
     el('backing-file-input')?.addEventListener('change', e => {
       const file = e.target.files?.[0];
-      if (!file || !state.currentSong?.videoUrl) return;
+      if (!file || (!state.currentSong?.videoUrl && state.currentSong?.source !== 'youtube')) return;
       state.currentSong.backingAudioUrl = URL.createObjectURL(file);
       state.useBackingTrack = true;
       state.backingOffsetSec = 0;
@@ -907,8 +951,10 @@
       state.backingOffsetSec = Number(e.target.value) / 100;
       el('val-backing-offset').textContent = `${state.backingOffsetSec >= 0 ? '+' : ''}${state.backingOffsetSec.toFixed(2)}s`;
       if (hasActiveBackingTrack()) {
-        const v = el('stage-video');
-        el('stage-audio').currentTime = Math.max(0, (v.currentTime || 0) + state.backingOffsetSec);
+        const baseTime = state.currentSong?.source === 'youtube'
+          ? (state.ytPlayer?.getCurrentTime?.() || state.currentTime || 0)
+          : (el('stage-video').currentTime || 0);
+        el('stage-audio').currentTime = Math.max(0, baseTime + state.backingOffsetSec);
       }
     });
 
@@ -1187,6 +1233,14 @@
             }
             const t = state.ytPlayer.getCurrentTime?.();
             if (typeof t === 'number' && !Number.isNaN(t)) state.currentTime = t;
+            // Keep paired local WAV backing track locked to muted YouTube video
+            if (hasActiveBackingTrack() && state.isPlaying) {
+              const a = el('stage-audio');
+              const targetAudioTime = Math.max(0, state.currentTime + state.backingOffsetSec);
+              if (Math.abs((a.currentTime || 0) - targetAudioTime) > 0.12) {
+                a.currentTime = targetAudioTime;
+              }
+            }
           } catch (_) {}
         }
       } else {
@@ -1312,6 +1366,13 @@
             disableYouTubeCaptions();
             setTimeout(disableYouTubeCaptions, 800);
             setTimeout(disableYouTubeCaptions, 2000);
+            if (hasActiveBackingTrack()) {
+              engine.ensureContext();
+              try { state.ytPlayer.mute?.(); } catch (_) {}
+              const a = el('stage-audio');
+              a.currentTime = Math.max(0, (state.ytPlayer.getCurrentTime?.() || state.currentTime) + state.backingOffsetSec);
+              a.play().catch(() => {});
+            }
             const data = state.ytPlayer.getVideoData?.();
             if (data?.title && (state.currentSong.title.startsWith('YouTube ') || !state.currentSong.customTitle)) {
               state.currentSong.title = data.title;
@@ -1325,7 +1386,9 @@
           } else if (ev.data === 2) { // PAUSED
             state.isPlaying = false;
             el('btn-play').textContent = '▶';
+            if (hasActiveBackingTrack()) el('stage-audio').pause();
           } else if (ev.data === 0) { // ENDED
+            if (hasActiveBackingTrack()) el('stage-audio').pause();
             handleSongEnded();
           }
         },
