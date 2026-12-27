@@ -417,10 +417,12 @@
     if (song.source === 'demo') {
       engine.loadSynthSong(song);
     } else if (song.source === 'youtube' && song.youtubeId) {
+      const hasLyrics = Boolean(song.lines && song.lines.length > 0);
       el('stage-yt-wrap').classList.add('visible');
       el('stage-drop-zone').classList.add('yt-active');
+      el('stage-drop-zone').classList.toggle('video-clean', !hasLyrics);
       el('toggle-yt-lyrics').classList.remove('hidden');
-      state.ytShowLyricsOverlay = (song.lines && song.lines.length > 0);
+      state.ytShowLyricsOverlay = hasLyrics;
       el('toggle-yt-lyrics').classList.toggle('active', state.ytShowLyricsOverlay);
       el('lyrics-viewport').classList.toggle('yt-hidden', !state.ytShowLyricsOverlay);
       loadYouTubeVideo(song.youtubeId, autoPlay);
@@ -1277,12 +1279,18 @@
         controls: 1,
         modestbranding: 1,
         rel: 0,
-        playsinline: 1
+        playsinline: 1,
+        cc_load_policy: 0,
+        iv_load_policy: 3
       },
       events: {
         onReady: () => {
           state.ytReady = true;
-          try { state.ytPlayer.setVolume(Number(el('ctrl-volume').value) || 85); } catch (_) {}
+          try {
+            state.ytPlayer.setVolume(Number(el('ctrl-volume').value) || 85);
+            state.ytPlayer.unloadModule?.('captions');
+            state.ytPlayer.unloadModule?.('cc');
+          } catch (_) {}
           if (state.ytPendingId) {
             const p = state.ytPendingId;
             state.ytPendingId = null;
@@ -1295,6 +1303,10 @@
           if (ev.data === 1) { // PLAYING
             state.isPlaying = true;
             el('btn-play').textContent = '⏸';
+            try {
+              state.ytPlayer.unloadModule?.('captions');
+              state.ytPlayer.unloadModule?.('cc');
+            } catch (_) {}
             const data = state.ytPlayer.getVideoData?.();
             if (data?.title && (state.currentSong.title.startsWith('YouTube ') || !state.currentSong.customTitle)) {
               state.currentSong.title = data.title;
